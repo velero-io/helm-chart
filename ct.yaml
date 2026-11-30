@@ -1,6 +1,6 @@
-# See https://github.com/helm/chart-testing#configuration
+# The chart occupies the repository root.
 chart-dirs:
-  - charts
+  - .
 remote: origin
 target-branch: main
 upgrade: true

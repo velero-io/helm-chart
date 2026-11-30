@@ -9,7 +9,7 @@ Our Helm charts are released under two scenarios:
 
 - **Chart Updates:** When there are updates specific to the Helm charts.
 
-The version is defined in [Chart.yaml](charts/velero/Chart.yaml).
+The version is defined in [Chart.yaml](Chart.yaml).
 
 #### Guidelines
 To comply with the [Semantic Versioning (semver)](https://semver.org/#summary) rule, follow these instructions:
@@ -32,8 +32,18 @@ Breaking changes are only allowed for the **latest Helm version**. This restrict
 Follow these rules for branch control:
 - Our main branch should always align with the latest Velero major version. For example, if Velero v1.13 is the latest major version, any updates in the main branch should target Velero v1.13.
 
-- Create a new branch prefixed with `velero-helm-charts-v` when Velero releases a new major version. For instance, if the main branch refers to Velero v1.13 and Velero v1.14 is released, name the new branch `velero-helm-charts-v7`. The branch version should match the major version of the Helm charts.
+- The `main` branch publishes the current chart line. Create a maintenance branch only when an older line needs a new release; configure that branch for the root chart before enabling its release trigger.
 
-- Submit PRs for updates related to the newest Velero major version to the main branch. For updates related to older Velero major versions, submit PRs to the corresponding Helm charts branch (e.g., PRs for Velero v1.13.4 go to the `velero-helm-charts-v6` branch if it exists).
+- Submit PRs for the newest Velero release to `main`. Submit older-line fixes to an existing maintenance branch if that line is actively maintained.
 
 These guidelines ensure consistency and version control for our Helm charts releases.
+
+### Publishing from the new repository
+
+The chart occupies the repository root. Every release must bump `version` in `Chart.yaml`; `appVersion` tracks Velero independently. The release workflow publishes only on a new chart version and creates a GitHub Release, updates the `gh-pages` index, pushes the chart to GHCR, and deploys GitHub Pages.
+
+The initial push of `main` does not publish until the repository variable `CHART_RELEASE_ENABLED` is set to `true` or the release workflow is run manually. Push the existing `gh-pages` branch to the new repository before enabling publication so its historical index remains available. The index contains URLs to historical assets in `vmware-tanzu/helm-charts`, so keep those releases online or backfill the assets. In the new repository settings, make `main` the default branch, select **GitHub Actions** as the Pages source, enable Actions and package publishing, then run the release workflow manually once. Set `CHART_RELEASE_ENABLED=true` for subsequent automatic releases. The new repository needs `contents: write`, `packages: write`, `pages: write`, and `id-token: write` permissions, as configured in the release workflow. Check that the `ghcr.io/velero-io/charts/velero` package is publicly readable.
+
+After publishing, test the Pages index, a pull of the new chart version, a pull of an older indexed version, and an OCI pull. Do not archive the old repository or disable its Pages site until existing users have migrated their Helm repository URL.
+
+The migration commit bumps the chart from 12.2.5 to 12.2.6 to create the first release at the new address. Before enabling automatic publishing, verify that the new release includes the expected archive and that the Pages index retains older entries. This repository carries the original 265 chart tags and the historical `gh-pages` index, but GitHub Release attachments and GHCR packages must be kept at the old location or migrated separately.

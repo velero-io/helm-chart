@@ -1,19 +1,27 @@
-name: Release Charts
+name: Release Chart
 
 on:
   push:
     branches:
       - main
-      - velero-helm-charts-v*
+    paths:
+      - Chart.yaml
+  workflow_dispatch:
 
 permissions:
   contents: write
-  packages: write ## needed for ghcr access
+  packages: write
+
+concurrency:
+  group: chart-release
+  cancel-in-progress: false
 
 jobs:
   release:
-    if: github.repository == 'vmware-tanzu/helm-charts'
+    if: github.repository == 'velero-io/helm-chart' && (github.event_name == 'workflow_dispatch' || vars.CHART_RELEASE_ENABLED == 'true')
     runs-on: ubuntu-latest
+    outputs:
+      published: ${{ steps.version.outputs.publish }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -25,29 +33,67 @@ jobs:
         with:
           version: 3.13.2
 
+      - name: Check chart version
+        id: version
+        shell: bash
+        run: |
+          version=$(helm show chart . | sed -n 's/^version: *//p')
+          test -n "$version"
+          if git show-ref --verify --quiet "refs/tags/velero-${version}"; then
+            echo "Chart version ${version} already has a release tag."
+            echo 'publish=false' >> "$GITHUB_OUTPUT"
+          else
+            echo 'publish=true' >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Configure Git
+        if: steps.version.outputs.publish == 'true'
         run: |
           git config user.name "$GITHUB_ACTOR"
           git config user.email "$GITHUB_ACTOR@users.noreply.github.com"
 
-      - name: Run chart-releaser
-        uses: helm/chart-releaser-action@v1.2.0
-        env:
-          CR_TOKEN: "${{ secrets.GITHUB_TOKEN }}"
-
       - name: Login to GitHub Container Registry
-        uses: docker/login-action@v1
+        if: steps.version.outputs.publish == 'true'
+        uses: docker/login-action@v3
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Push Charts to GHCR
-        run: |
-          for pkg in .cr-release-packages/*; do
-            if [ -z "${pkg:-}" ]; then
-              break
-            fi
+      - name: Publish chart to GitHub Releases, Pages index, and GHCR
+        if: steps.version.outputs.publish == 'true'
+        uses: helm/chart-releaser-action@v1.9.0
+        with:
+          charts: .
+          oci_registry_url: oci://ghcr.io/${{ github.repository_owner }}/charts
+        env:
+          CR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-            helm push "${pkg}" oci://ghcr.io/${GITHUB_REPOSITORY_OWNER}/charts
-          done
+  deploy-pages:
+    needs: release
+    if: needs.release.outputs.published == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout published chart index
+        uses: actions/checkout@v4
+        with:
+          ref: gh-pages
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+
+      - name: Deploy Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

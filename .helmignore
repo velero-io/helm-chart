@@ -19,3 +19,16 @@
 .project
 .idea/
 *.tmproj
+
+# Repository and CI files are not part of the chart package.
+.github/
+ci/
+OWNERS
+CODE-OF-CONDUCT.md
+CONTRIBUTING.md
+RELEASE-INSTRUCT.md
+ct.yaml
+.cr-package-tmp/
+.cr-release-packages/
+.cr-index/
+diff_workspace/

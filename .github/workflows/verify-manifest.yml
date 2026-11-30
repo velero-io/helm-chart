@@ -8,35 +8,29 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v3
+        uses: actions/checkout@v4
 
       - name: Create kind cluster
-        uses: helm/kind-action@v1.5.0
+        uses: helm/kind-action@v1.15.2
+        with:
+          version: v0.30.0
+          node_image: kindest/node:v1.34.0@sha256:7416a61b42b1662ca6ca89f02028ac133a309614e8ec94d976dc5a
 
       - name: Install velero
         run: |
-          echo "Determine the velero version"
-          VERSION=$(yq eval ".image.tag" charts/velero/values.yaml)
-
-          echo "Install velero $VERSION"
-          wget https://github.com/vmware-tanzu/velero/releases/download/${VERSION}/velero-${VERSION}-linux-amd64.tar.gz
-          tar -xvf velero-${VERSION}-linux-amd64.tar.gz
-          cd velero-${VERSION}-linux-amd64
-          sudo cp velero /usr/local/bin
-          velero version
+          VERSION=$(yq eval '.image.tag' values.yaml)
+          wget "https://github.com/velero-io/velero/releases/download/${VERSION}/velero-${VERSION}-linux-amd64.tar.gz"
+          tar -xvf "velero-${VERSION}-linux-amd64.tar.gz"
+          sudo cp "velero-${VERSION}-linux-amd64/velero" /usr/local/bin
+          velero version --client-only
 
       - name: Compare manifests
         run: |
-          cd charts/velero
           mkdir -p diff_workspace
 
-          echo "Generate velero manifest file"
           velero install --crds-only --dry-run -o yaml | kubectl apply --dry-run=client -f - -o yaml > diff_workspace/velero_manifest.yaml
-
-          echo "Generate crds manifest file"
           kubectl apply --dry-run=client -f crds/ -o yaml > diff_workspace/crds_manifest.yaml
 
-          echo "Filter non-required values"
           for yaml_file in diff_workspace/*.yaml; do
             yq -i '.items |= sort_by(.metadata.name)' "$yaml_file"
             yq -i 'del(.items[].metadata.creationTimestamp)' "$yaml_file"
@@ -44,12 +38,4 @@ jobs:
             yq -i 'del(.status)' "$yaml_file"
           done
 
-          echo "Compare the two files using diff"
-          difference=$(diff diff_workspace/velero_manifest.yaml diff_workspace/crds_manifest.yaml) || true
-          if [ -z "$difference" ]; then
-            echo "Files are synced. No differences found."
-          else
-            echo "Differences between velero_manifest.yaml and crds_manifest.yaml:"
-            echo "$difference"
-            exit 1
-          fi
+          diff -u diff_workspace/velero_manifest.yaml diff_workspace/crds_manifest.yaml
