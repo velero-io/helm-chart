@@ -34,6 +34,7 @@ spec:
   {{- end }}
   selector:
     matchLabels:
+      name: velero
       app.kubernetes.io/name: {{ include "velero.name" . }}
       app.kubernetes.io/instance: {{ .Release.Name }}
 {{- end }}
