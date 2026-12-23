@@ -9,7 +9,7 @@ jobs:
       matrix:
         node_image:
           - kindest/node:v1.33.4@sha256:25a6018e48dfcaee478f4a59af81157a437f15e6e140bf103f85a2e7cd0cbbf2
-          - kindest/node:v1.34.0@sha256:7416a61b42b1662ca6ca89f02028ac133a309614e8ec94d976dc5a
+          - kindest/node:v1.34.0@sha256:7416a61b42b1662ca6ca89f02028ac133a309a2a30ba309614e8ec94d976dc5a
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -23,6 +23,9 @@ jobs:
 
       - name: Set up chart-testing
         uses: helm/chart-testing-action@v2.6.0
+        with:
+          # Older versions fail to upgrade a chart in the repository root
+          version: 3.14.0
 
       - name: Lint root chart
         run: ct lint --charts . --target-branch "${{ github.base_ref }}"
