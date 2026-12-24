@@ -111,3 +111,17 @@ Calculate the checksum of the credentials secret.
 {{- define "chart.config-checksum" -}}
 {{- tpl (print .Values.credentials.secretContents .Values.credentials.extraEnvVars ) $ | sha256sum -}}
 {{- end -}}
+
+{{/*
+Render a location field with the root chart context. Preserve the original
+quoting of literal values, including non-string provider config entries.
+*/}}
+{{- define "velero.locationValue" -}}
+{{- if and .root.Values.configuration.enableLocationTemplating (kindIs "string" .value) (contains "{{" .value) -}}
+  {{- tpl .value .root | quote -}}
+{{- else if .quote -}}
+  {{- .value | quote -}}
+{{- else -}}
+  {{- .value -}}
+{{- end -}}
+{{- end -}}

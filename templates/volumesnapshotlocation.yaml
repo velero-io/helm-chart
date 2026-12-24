@@ -30,11 +30,11 @@ spec:
     key: {{ . }}
     {{- end }}
   {{- end }}
-  provider: {{ .provider }}
+  provider: {{ include "velero.locationValue" (dict "root" $ "value" .provider) }}
 {{- with .config }}
   config:
 {{- range $key, $value := . }}
-{{- $key | nindent 4 }}: {{ $value | quote }}
+{{- $key | nindent 4 }}: {{ include "velero.locationValue" (dict "root" $ "value" $value "quote" true) }}
 {{- end }}
 {{- end -}}
 {{- end }}

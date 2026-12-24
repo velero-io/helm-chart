@@ -393,6 +393,10 @@ cleanUpCRDs: false
 ## and additional server settings.
 ##
 configuration:
+  # Evaluate Helm templates in provider and config values for both location types,
+  # and in bucket, prefix and caCert for backup storage locations. Only enable for trusted values.
+  enableLocationTemplating: false
+
   # Parameters for the BackupStorageLocation(s). Configure multiple by adding other element(s) to the backupStorageLocation slice.
   # See https://velero.io/docs/v1.6/api-types/backupstoragelocation/
   backupStorageLocation:
