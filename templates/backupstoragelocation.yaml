@@ -30,7 +30,7 @@ spec:
     key: {{ . }}
     {{- end }}
   {{- end }}
-  provider: {{ .provider }}
+  provider: {{ include "velero.locationValue" (dict "root" $ "value" .provider) }}
   accessMode: {{ .accessMode | default "ReadWrite" }}
   {{- with .default }}
   default: {{ . }}
@@ -42,12 +42,12 @@ spec:
   backupSyncPeriod: {{ . }}
   {{- end }}
   objectStorage:
-    bucket: {{ .bucket | quote }}
+    bucket: {{ include "velero.locationValue" (dict "root" $ "value" .bucket "quote" true) }}
     {{- with .prefix }}
-    prefix: {{ . | quote }}
+    prefix: {{ include "velero.locationValue" (dict "root" $ "value" . "quote" true) }}
     {{- end }}
     {{- with .caCert }}
-    caCert: {{ . }}
+    caCert: {{ include "velero.locationValue" (dict "root" $ "value" .) }}
     {{- end }}
     {{- with .caCertRef }}
     caCertRef:
@@ -56,7 +56,7 @@ spec:
 {{- with .config }}
   config:
 {{- range $key, $value := . }}
-{{- $key | nindent 4 }}: {{ $value | quote }}
+{{- $key | nindent 4 }}: {{ include "velero.locationValue" (dict "root" $ "value" $value "quote" true) }}
 {{- end }}
 {{- end }}
 {{- end }}

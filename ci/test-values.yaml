@@ -1,15 +1,20 @@
-# Set provider name and backup storage location bucket name
+global:
+  bucket: velero-backups
+  region: us-east-1
+
+# Exercise templated and literal values in the same release.
 configuration:
+  enableLocationTemplating: true
   backupStorageLocation:
   - name: default
-    bucket: velero-backups
+    bucket: '{{ .Values.global.bucket }}'
     default: true
     provider: aws
     credential:
       name: test-credential
       key: test-key
     config:
-      region: us-east-1
+      region: '{{ .Values.global.region }}'
       profile: us-east-1-profile
   - name: backups-secondary
     bucket: velero-backups
@@ -22,7 +27,7 @@ configuration:
   - name: ebs-us-east-1
     provider: aws
     config:
-      region: us-east-1
+      region: '{{ .Values.global.region }}'
   - name: portworx-cloud
     provider: portworx
     config:

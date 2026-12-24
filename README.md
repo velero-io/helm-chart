@@ -103,6 +103,38 @@ If a value needs to be added or changed, you may do so with the `upgrade` comman
 ```bash
 helm upgrade <RELEASE NAME> velero/velero --reuse-values --set configuration.backupStorageLocation[0].provider=<NEW PROVIDER>
 ```
+
+### Reusing values across storage and snapshot locations
+
+Set `configuration.enableLocationTemplating` to `true` to evaluate Helm templates
+in `provider` and string values under `config` for both location types. Backup
+storage locations also support templates in `bucket`, `prefix` and `caCert`.
+Templates use the root chart context, so each location can reference shared
+values and release metadata.
+
+```yaml
+global:
+  bucket: velero-backups
+  region: us-east-1
+
+configuration:
+  enableLocationTemplating: true
+  backupStorageLocation:
+    - provider: aws
+      bucket: '{{ .Values.global.bucket }}'
+      prefix: '{{ .Release.Namespace }}'
+      config:
+        region: '{{ .Values.global.region }}'
+  volumeSnapshotLocation:
+    - provider: aws
+      config:
+        region: '{{ .Values.global.region }}'
+```
+
+The option is disabled by default. Enable it only for trusted values because
+Helm evaluates these strings with `tpl`. Location names, annotations and
+credential references are left untouched.
+
 ## Upgrading Chart
 
 ### Upgrading to 7.0.0
