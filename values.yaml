@@ -204,8 +204,9 @@ dnsConfig: {}
 # disabled by default. Enable it when running Velero with multiple replicas.
 podDisruptionBudget:
   enabled: false
-  # minAvailable and maxUnavailable are mutually exclusive; set only one.
-  minAvailable: 1
+  # Set one of minAvailable or maxUnavailable. When neither is set, minAvailable defaults to 1.
+  # Both limits accept an integer (including zero) or a percentage string.
+  minAvailable: ""
   maxUnavailable: ""
   # See https://kubernetes.io/docs/tasks/run-application/configure-pdb/
   # unhealthyPodEvictionPolicy: IfHealthyBudget

@@ -1,4 +1,11 @@
 {{- if (.Values.podDisruptionBudget).enabled }}
+{{- $minAvailable := .Values.podDisruptionBudget.minAvailable }}
+{{- $maxUnavailable := .Values.podDisruptionBudget.maxUnavailable }}
+{{- $hasMinAvailable := or $minAvailable (eq (toString $minAvailable) "0") }}
+{{- $hasMaxUnavailable := or $maxUnavailable (eq (toString $maxUnavailable) "0") }}
+{{- if and $hasMinAvailable $hasMaxUnavailable }}
+{{- fail "Set only one of podDisruptionBudget.minAvailable and podDisruptionBudget.maxUnavailable" }}
+{{- end }}
 {{- if .Capabilities.APIVersions.Has "policy/v1/PodDisruptionBudget" }}
 apiVersion: policy/v1
 {{- else }}
@@ -23,11 +30,12 @@ metadata:
     {{- toYaml . | nindent 4 }}
     {{- end }}
 spec:
-  {{- if .Values.podDisruptionBudget.minAvailable }}
-  minAvailable: {{ .Values.podDisruptionBudget.minAvailable }}
-  {{- end }}
-  {{- if .Values.podDisruptionBudget.maxUnavailable }}
-  maxUnavailable: {{ .Values.podDisruptionBudget.maxUnavailable }}
+  {{- if $hasMaxUnavailable }}
+  maxUnavailable: {{ $maxUnavailable }}
+  {{- else if $hasMinAvailable }}
+  minAvailable: {{ $minAvailable }}
+  {{- else }}
+  minAvailable: 1
   {{- end }}
   {{- with .Values.podDisruptionBudget.unhealthyPodEvictionPolicy }}
   unhealthyPodEvictionPolicy: {{ . }}
